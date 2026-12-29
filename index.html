@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="tr" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SOS Oyunu — Bot &amp; İki Kişilik</title>
+  <meta name="description" content="Sade, göz yormayan, siyah-beyaz modlu ve geniş sütunlu SOS oyunu. Bot'a karşı veya iki kişilik oyna.">
+  <meta name="author" content="Alper Pekdemir">
+  <meta name="theme-color" content="#0d0d0f">
+
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="tr_TR">
+  <meta property="og:title" content="SOS Oyunu — Bot &amp; İki Kişilik">
+  <meta property="og:description" content="Sade, göz yormayan, siyah-beyaz modlu ve geniş sütunlu SOS oyunu.">
+  <meta property="og:url" content="https://alperpkmr.github.io/sos-oyunu/">
+
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Beyaz parlamayı önlemek için kayıtlı temayı erken uygula -->
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('sos-theme');
+        var theme = saved || (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+        document.documentElement.setAttribute('data-theme', theme);
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute('content', theme === 'light' ? '#f6f6f7' : '#0d0d0f');
+      } catch (e) {}
+    })();
+  </script>
+
+  <link rel="stylesheet" href="css/style.css">
+  <script src="js/game.js" defer></script>
+</head>
+<body>
+  <div class="app">
+    <!-- Üst Başlık -->
+    <header class="topbar">
+      <div class="brand-group">
+        <h1 class="app-title">SOS</h1>
+        <span class="app-subtitle" id="board-meta">10 × 14 · 140 kare</span>
+      </div>
+
+      <div class="topbar-actions">
+        <button type="button" class="btn-ghost" id="undo-btn" title="Son hamleyi geri al (Ctrl+Z)" disabled>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 14L4 9l5-5"></path>
+            <path d="M20 20v-7a4 4 0 0 0-4-4H4"></path>
+          </svg>
+          <span>Geri Al</span>
+        </button>
+
+        <button type="button" class="btn-ghost" id="reset-btn" title="Oyunu sıfırla">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+            <path d="M3 3v5h5"></path>
+          </svg>
+          <span>Yeni Oyun</span>
+        </button>
+
+        <button type="button" class="btn-ghost theme-btn" id="theme-toggle" aria-label="Siyah / Beyaz modu değiştir" title="Siyah / Beyaz mod">
+          <svg class="icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+          </svg>
+          <svg class="icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+          <span class="theme-label" id="theme-label">Beyaz Mod</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Ayarlar Çubuğu -->
+    <section class="controls-bar" aria-label="Oyun ayarları">
+      <div class="control-group">
+        <span class="control-label">Mod</span>
+        <div class="segmented" role="group" aria-label="Oyun modu">
+          <button type="button" class="seg-btn is-active" data-mode="bot" aria-pressed="true">Bot'a Karşı</button>
+          <button type="button" class="seg-btn" data-mode="pvp" aria-pressed="false">2 Kişilik</button>
+        </div>
+      </div>
+
+      <div class="control-group" id="difficulty-group">
+        <span class="control-label">Zorluk</span>
+        <div class="segmented" role="group" aria-label="Bot zorluğu">
+          <button type="button" class="seg-btn" data-difficulty="easy" aria-pressed="false">Kolay</button>
+          <button type="button" class="seg-btn is-active" data-difficulty="medium" aria-pressed="true">Orta</button>
+          <button type="button" class="seg-btn" data-difficulty="hard" aria-pressed="false">Zor</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <span class="control-label">Tahta (Satır × Sütun)</span>
+        <div class="segmented" role="group" aria-label="Tahta boyutu">
+          <button type="button" class="seg-btn" data-size="8x12" aria-pressed="false">8×12</button>
+          <button type="button" class="seg-btn is-active" data-size="10x14" aria-pressed="true">10×14</button>
+          <button type="button" class="seg-btn" data-size="12x16" aria-pressed="false">12×16</button>
+          <button type="button" class="seg-btn" data-size="14x20" aria-pressed="false">14×20</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Skor & Harf Seçim Paneli -->
+    <section class="hud" aria-label="Skor ve hamle durumu">
+      <div class="player-card is-turn" id="card-p1">
+        <div class="player-meta">
+          <span class="line-sample line-solid" aria-hidden="true"></span>
+          <span class="player-name" id="name-p1">Sen</span>
+        </div>
+        <strong class="player-score" id="score-p1">0</strong>
+      </div>
+
+      <div class="center-hud">
+        <div class="letter-picker" role="group" aria-label="Yerleştirilecek harf">
+          <button type="button" class="letter-btn is-active" id="btn-letter-s" data-letter="S" aria-pressed="true">S</button>
+          <button type="button" class="letter-btn" id="btn-letter-o" data-letter="O" aria-pressed="false">O</button>
+        </div>
+        <p class="status-text" id="status-text" role="status" aria-live="polite">Sıra: Sen</p>
+      </div>
+
+      <div class="player-card" id="card-p2">
+        <div class="player-meta">
+          <span class="line-sample line-dashed" aria-hidden="true"></span>
+          <span class="player-name" id="name-p2">Bot</span>
+        </div>
+        <strong class="player-score" id="score-p2">0</strong>
+      </div>
+    </section>
+
+    <!-- Oyun Sonu Şeridi -->
+    <section class="result-banner" id="result-banner" hidden aria-live="polite">
+      <div class="result-info">
+        <strong id="result-title">Oyun Bitti</strong>
+        <span id="result-detail"></span>
+      </div>
+      <button type="button" class="btn-primary" id="play-again-btn">Tekrar Oyna</button>
+    </section>
+
+    <!-- SOS Tahtası -->
+    <main class="board-wrapper">
+      <div class="board-scroll" id="board-scroll">
+        <div class="board-stage" id="board-stage">
+          <div class="board-grid" id="board-grid" role="grid" aria-label="SOS oyun tahtası"></div>
+          <svg class="board-lines" id="board-lines" aria-hidden="true"></svg>
+        </div>
+      </div>
+    </main>
+
+    <!-- Alt Bilgi ve Kısayollar -->
+    <footer class="footer">
+      <p class="hint-text">
+        <kbd>S</kbd> / <kbd>O</kbd> ile harf seç · Sağ tıkla diğer harfi koy · SOS yapan tekrar oynar
+      </p>
+      <div class="footer-right">
+        <span class="remaining-badge" id="remaining-text">Kalan: 140</span>
+        <a href="https://github.com/alperpkmr/sos-oyunu" target="_blank" rel="noopener noreferrer" class="footer-link">GitHub ↗</a>
+      </div>
+    </footer>
+  </div>
+</body>
+</html>
